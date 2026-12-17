@@ -1,107 +1,276 @@
-# AI Integration Builder — prototype
+# AI-Powered Integration Builder
 
-Point it at a SaaS app's API docs (Calendly is the worked example) and it:
+**Turn API documentation into secure, tested and deployable SaaS integrations using AI.**
 
-1. **Reads the docs** with Gemini and finds the base URL, sign-in method, pagination, rate limits and the read-only endpoints for users and usage.
-2. **Generates the integration code**: API client, auth setup, users and usage retrieval, error handling with retries, pagination and logging that masks secrets.
-3. **Checks the code** automatically (no secrets, one allowed host, read-only, approved libraries only) and has the AI review it.
-4. **Tests it in a sandbox**: a locked-down separate process, with network limited to one host, running 10 tests against a fake Calendly API (auth, paging, 429/5xx retries, log leaks, write attempts).
-5. **Fixes failures with AI**, but only after a person reviews and approves the diff.
-6. **Deploys to the sandbox**, then to **production only after a second person approves**. Production uses a separate token that only approvers can add, and every step is in an audit log.
-
-Stack: **React (Vite)** frontend, **Python FastAPI** backend, **Google Gemini** (`google-genai` SDK).
+An AI-powered platform that automates SaaS integration development by analyzing API documentation, generating integration code, validating security, running sandbox tests and managing controlled deployments through human approval workflows.
 
 ---
 
-## What you need
+## Overview
+
+Integrating SaaS applications traditionally requires developers to understand different API structures, authentication mechanisms, pagination strategies, rate limits and error-handling patterns.
+
+The AI-Powered Integration Builder simplifies this process by allowing users to provide an API documentation URL and automatically generate the integration components.
+
+The platform uses Google Gemini to understand API documentation and generate integration code, while deterministic security checks and sandbox testing help ensure that generated code meets defined safety requirements.
+
+Calendly is the primary worked example.
+
+## Key Features
+
+### 1. AI-Powered API Documentation Analysis
+- Accepts API documentation URLs.
+- Extracts API base URLs and authentication methods.
+- Identifies available endpoints.
+- Understands pagination and rate-limit strategies.
+- Identifies user and usage-related data retrieval capabilities.
+
+### 2. Automated Integration Code Generation
+
+Generates seven integration components:
+
+| Component | Functionality |
+|---|---|
+| API Client | Handles HTTP communication |
+| Authentication | Configures API authentication |
+| Users | Retrieves user information |
+| Usage | Retrieves usage-related information |
+| Pagination | Handles paginated API responses |
+| Error Handling | Implements retries and exception handling |
+| Logging | Provides structured logs with secret masking |
+
+### 3. Automated Security Validation
+
+Generated code passes through deterministic static validation before execution.
+
+Security checks include:
+- Hardcoded secret detection.
+- Allowed-host validation.
+- Read-only request enforcement.
+- Approved library restrictions.
+- Dangerous function detection.
+- Python syntax validation.
+- Required file and interface validation.
+
+An additional AI review evaluates the generated code.
+
+### 4. Isolated Sandbox Testing
+
+The platform tests generated integrations in a restricted execution environment.
+
+The sample Calendly integration includes 10 automated test scenarios covering:
+
+- Authentication.
+- User retrieval.
+- Pagination.
+- Rate-limit handling.
+- Server errors and retries.
+- Logging and secret masking.
+- Write-operation prevention.
+
+The initial sample test intentionally identifies a pagination bug, demonstrating the AI-assisted correction workflow.
+
+### 5. Human-in-the-Loop AI Code Correction
+
+When a test fails:
+1. AI analyzes the failure.
+2. AI proposes a code correction.
+3. The platform displays the proposed changes.
+4. A human reviews the diff.
+5. Changes are applied only after approval.
+6. Tests are executed again.
+
+### 6. Controlled Deployment Workflow
+
+The deployment process follows two stages:
+
+**Sandbox Deployment**
+- Deploys validated integration code.
+- Allows controlled testing.
+- Records deployment activity.
+
+**Production Deployment**
+- Requires a separate approver.
+- Uses separate production credentials.
+- Prevents builders from approving their own deployments.
+- Maintains an audit trail of important actions.
+
+---
+
+## System Architecture
+
+```text
+              USER
+                |
+                v
+       React + Vite Frontend
+                |
+                v
+        FastAPI Backend
+                |
+        +-------+-------+
+        |               |
+        v               v
+   Gemini AI       Documentation
+   Integration      Analysis
+        |
+        v
+   Code Generation
+        |
+        v
+ Static Security Validator
+        |
+        v
+   AI Code Review
+        |
+        v
+   Sandbox Testing
+        |
+        v
+   Test Results
+        |
+        v
+ AI-Assisted Code Fix
+        |
+        v
+ Human Approval
+        |
+        v
+ Sandbox Deployment
+        |
+        v
+ Production Approval
+        |
+        v
+ Production Deployment
+        |
+        v
+     Audit Logs
+```
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, Vite, JavaScript |
+| Backend | Python, FastAPI |
+| AI Model | Google Gemini |
+| AI SDK | google-genai |
+| API Communication | HTTPX |
+| Code Validation | Python AST, Regex |
+| Testing | Pytest, FastAPI TestClient |
+| Security | Static validation, encrypted token vault |
+| Version Control | Git, GitHub |
+| Frontend Hosting | Vercel |
+| Backend Hosting | Render |
+
+## Project Structure
+
+```text
+AI-powered-integration-platform/
+│
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   ├── ai/
+│   │   ├── services/
+│   │   ├── security/
+│   │   └── sandbox/
+│   │
+│   ├── tests/
+│   │   └── test_flow.py
+│   │
+│   ├── requirements.txt
+│   └── .env.example
+│
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── api.js
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   └── styles.css
+│   │
+│   ├── package.json
+│   └── vite.config.js
+│
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── SECURITY.md
+│   ├── AI_MODEL.md
+│   └── SUBMISSION.md
+│
+├── .gitignore
+└── README.md
+```
+
+## Getting Started
+
+### Prerequisites
 
 - Python 3.11 or newer
 - Node.js 18 or newer
-- A Gemini API key from https://aistudio.google.com/apikey. This is optional: without one the app runs in **sample mode** with canned Calendly output, so the full demo still works.
+- npm
+- Git
+- Google Gemini API key (optional for sample mode)
 
-## Run it (two terminals)
+### 1. Clone the Repository
 
-**Terminal 1: backend**
+```bash
+git clone https://github.com/adwaitha-t/AI-powered-integration-platform.git
+
+cd AI-powered-integration-platform
+```
+
+### 2. Set Up the Backend
+
+Navigate to the backend directory:
 
 ```bash
 cd backend
+```
+
+Create a virtual environment:
+
+**Windows PowerShell**
+
+```powershell
+py -3.11 -m venv .venv
+
+.\.venv\Scripts\Activate.ps1
+```
+
+**Linux / macOS**
+
+```bash
 python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+
+source .venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
-cp .env.example .env               # then put your key in GEMINI_API_KEY
-uvicorn app.main:app --reload --port 8000
 ```
 
-**Terminal 2: frontend**
+Configure environment variables:
 
 ```bash
-cd frontend
-npm install
-npm run dev
+cp .env.example .env
 ```
 
-Open **http://localhost:5173**. The sidebar shows "AI: gemini-3.8-flash" when your key is loaded, or "Sample mode" when there is no key.
+On Windows PowerShell:
 
-**Run the backend tests** (from `backend/`, with the venv active):
-
-```bash
-python -m pytest -q
+```powershell
+Copy-Item .env.example .env
 ```
 
-## Demo script (about 3 minutes)
+Add your Gemini API key to the `.env` file:
 
-1. **Dashboard** → *New integration*. The Calendly docs URL is already filled in → **Read docs**.
-2. Review what the AI found, leave the recommended endpoints ticked, keep *Personal access token*. The sandbox token is optional for Calendly, because tests use a fake API → **Generate code**.
-3. **Code screen**: click through the 7 files. The automatic checks and the AI review are on the right → **Run tests in sandbox**.
-4. **Test screen**: in sample mode, run 1 **fails on purpose** (the paging stops after 100 of 250 users). Click **Fix with AI**, read the explanation and the diff, then **Approve change** → **Run tests again** → 10 of 10 pass.
-5. **Continue to deploy** → **Deploy to sandbox** → **Request approval** (approver: Sam Rao).
-6. In the sidebar, switch *Signed in as* to **Sam Rao · Security admin**. Paste any production token (a fake value is fine) → **Save to vault** → **Approve and deploy to production**.
-7. Open the **Audit log** to see every step. Try the guardrails: Alex can't approve, Sam can't approve without the production token, and changing the code cancels the approval.
-
-With a real Gemini key you can paste other API docs (Zoom, Slack, Notion…). Sandbox tests against the fake API are Calendly-only. For other apps set `SANDBOX_TARGET=live` and add a sandbox token; tests then call the real API with network locked to that one host, and the fault-injection tests are skipped.
-
-## Configuration (`backend/.env`)
-
-| Variable | Default | What it does |
-|---|---|---|
-| `GEMINI_API_KEY` | empty | Your key. Empty means sample mode. |
-| `GEMINI_MODEL` | `gemini-3.8-flash` | Any Gemini model ID, for example `gemini-3.1-pro-preview` for harder docs. |
-| `SANDBOX_TARGET` | `fake` | `fake` = built-in fake Calendly API; `live` = the real API host only. |
-| `SANDBOX_TIMEOUT_SECONDS` | `60` | Hard limit per test run. |
-| `VAULT_KEY` | auto | Fernet key that encrypts stored tokens. Created in `backend/.data/vault.key` if empty. |
-| `FRONTEND_ORIGIN` | `http://localhost:5173` | Allowed by CORS. |
-
-To reset all data, stop the backend and delete `backend/.data/`.
-
-## Project layout
-
-```
-backend/
-  app/main.py                 HTTP API (FastAPI)
-  app/services/integrations.py  workflow + gates (tests, approvals, rollback)
-  app/services/docs_fetcher.py  safe docs fetching (https only, blocks private IPs)
-  app/ai/service.py           all Gemini calls: parse docs, generate, review, fix, revise
-  app/ai/prompts.py           system prompts (JSON output, prompt-injection guard)
-  app/ai/mock_data.py         sample-mode output (Calendly)
-  app/security/validator.py   static checks on generated code
-  app/security/vault.py       encrypted secrets, reference-only access
-  app/security/permissions.py roles: builder / approver / admin
-  app/sandbox/runner.py       isolated child process with limits
-  app/sandbox/harness.py      network lock, fake Calendly API, 10 tests
-  tests/test_flow.py          end-to-end test of the flow and the gates
-frontend/src/
-  pages/  Dashboard, NewIntegration (docs + auth), Generate, TestRun, Deploy, Audit
-  components/  sidebar, stepper, diff viewer, AI-change approval
-docs/
-  ARCHITECTURE.md   short architecture document
-  SECURITY.md       security and safeguards
-  AI_MODEL.md       AI model choice and reasoning
-  SUBMISSION.md     checklist and links for submitting
-```
-
-## Known limits of the prototype
-
-- Demo users are picked from a menu (the `X-Demo-User` header). Production would use SSO.
-- Data is kept in a JSON file and the vault in an encrypted local file. Production would use Postgres and a managed secrets manager.
-- The sandbox is a hardened local process. Production would run the same harness in a gVisor or Firecracker container with an egress allowlist (see `docs/SECURITY.md`).
-- Many docs sites render with JavaScript, so the fetched text can be thin. The model then leans on what it knows and marks its confidence lower; the screen shows that warning.
+```env
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.8-flash
+SANDBOX_TARGET=fake
