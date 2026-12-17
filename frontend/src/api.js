@@ -1,5 +1,5 @@
 // Thin wrapper around the FastAPI backend. Vite proxies /api to http://localhost:8000.
-
+const API_BASE_URL = import.meta.env.VITE_API_URL || '';
 export function getUserId() {
   return localStorage.getItem('demoUser') || 'alex'
 }
@@ -9,7 +9,7 @@ export function setUserId(id) {
 }
 
 async function request(method, path, body) {
-  const res = await fetch(`/api${path}`, {
+  const res = await fetch(`${API_BASE_URL}/api${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', 'X-Demo-User': getUserId() },
     body: body === undefined ? undefined : JSON.stringify(body),
